@@ -1,7 +1,3 @@
-    <p class="foot">
-        Semua angka dibaca dari basdat_dw. Data ini adalah data dummy untuk pengembangan,
-        sehingga pola di dalamnya tidak menggambarkan kondisi perpustakaan sebenarnya.
-    </p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

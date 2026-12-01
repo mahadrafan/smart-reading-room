@@ -9,7 +9,6 @@
     <div class="panel">
         <h3>Tren peminjaman per bulan</h3>
         <div class="cv"><canvas id="cTren"></canvas></div>
-        <p class="ket">Sumber: basdat_dw · v_peminjaman_bulanan. Periode: {{ $periode }}. Satuan: pengajuan per bulan.</p>
     </div>
 
     <div class="panel">
@@ -20,7 +19,6 @@
             <a href="{{ request()->fullUrlWithQuery(['rinci' => 'kelas']) }}">per kelas</a>
         </p>
         <div class="cv"><canvas id="cKategori"></canvas></div>
-        <p class="ket">Sumber: basdat_dw · v_peminjaman_bulanan. Periode: {{ $periode }}. Satuan: peminjaman berhasil.</p>
     </div>
 </div>
 
@@ -40,7 +38,6 @@
                 <tr><td colspan="4">Tidak ada data untuk filter ini.</td></tr>
             @endforelse
         </table>
-        <p class="ket">Sumber: basdat_dw · v_buku_populer. Periode: {{ $periode }}. Satuan: peminjaman berhasil.</p>
     </div>
 
     <div class="panel">
@@ -57,7 +54,6 @@
                 <tr><td colspan="3">Tidak ada data untuk filter ini.</td></tr>
             @endforelse
         </table>
-        <p class="ket">Sumber: basdat_dw · v_peminjaman_bulanan. Periode: {{ $periode }}. Satuan: peminjaman berhasil.</p>
     </div>
 </div>
 

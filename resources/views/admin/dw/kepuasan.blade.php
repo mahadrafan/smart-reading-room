@@ -9,13 +9,11 @@
     <div class="panel">
         <h3>Rata-rata rating per kategori</h3>
         <div class="cv"><canvas id="cKategori"></canvas></div>
-        <p class="ket">Sumber: basdat_dw · v_ulasan_bulanan. Periode: {{ $periode }}. Satuan: rating 1–5 (SUM rating / SUM ulasan).</p>
     </div>
 
     <div class="panel">
         <h3>Sebaran ulasan menurut skala rating</h3>
         <div class="cv"><canvas id="cSebaran"></canvas></div>
-        <p class="ket">Sumber: basdat_dw · v_rating_sebaran. Periode: {{ $periode }}. Satuan: ulasan.</p>
     </div>
 </div>
 
@@ -36,10 +34,6 @@
             <tr><td colspan="5">Tidak ada data untuk filter ini.</td></tr>
         @endforelse
     </table>
-    <p class="ket">
-        Sumber: basdat_dw · v_ulasan_bulanan. Periode: {{ $periode }}. Satuan: persen ulasan.
-        Rating tinggi = 3 sampai 5, rendah = 1 atau 2.
-    </p>
 </div>
 
 <div class="grid">
@@ -58,7 +52,6 @@
                 <tr><td colspan="4">Tidak ada buku dengan minimal 3 ulasan untuk filter ini.</td></tr>
             @endforelse
         </table>
-        <p class="ket">Sumber: basdat_dw · v_ulasan_buku. Periode: {{ $periode }}. Satuan: rating 1–5.</p>
     </div>
 
     <div class="panel">
@@ -77,7 +70,6 @@
                 <tr><td colspan="5">Tidak ada rating rendah untuk filter ini.</td></tr>
             @endforelse
         </table>
-        <p class="ket">Sumber: basdat_dw · v_ulasan_buku. Periode: {{ $periode }}. Satuan: ulasan dan persen.</p>
     </div>
 </div>
 
@@ -85,10 +77,6 @@
     <div class="panel">
         <h3>Sering dipinjam vs rating</h3>
         <div class="cv"><canvas id="cBanding"></canvas></div>
-        <p class="ket">
-            Sumber: basdat_dw · v_buku_populer (DW 1) dan v_ulasan_buku (DW 2), dicocokkan lewat book_id.
-            Periode: {{ $periode }}. Satu titik = satu buku; sumbu X peminjaman berhasil, sumbu Y rata-rata rating.
-        </p>
     </div>
 
     <div class="panel">
@@ -104,7 +92,6 @@
                 </tr>
             @endforeach
         </table>
-        <p class="ket">Sumber: sama dengan panel di sebelahnya. Satuan: peminjaman, ulasan, rating 1–5.</p>
     </div>
 </div>
 

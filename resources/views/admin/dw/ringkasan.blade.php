@@ -36,11 +36,6 @@
 <div class="panel">
     <h3>Gabungan tiga DW per bulan</h3>
     <div class="cv"><canvas id="cGabungan"></canvas></div>
-    <p class="ket">
-        Sumber: basdat_dw · v_ringkasan_bulanan (dim_waktu bersama). Periode: {{ $periode }}.
-        Satuan: kejadian per bulan. Bulan tiap garis mengikuti perannya: pengajuan (DW 1),
-        ulasan (DW 2), jatuh tempo (DW 3).
-    </p>
 </div>
 
 @include('admin.dw._bawah')

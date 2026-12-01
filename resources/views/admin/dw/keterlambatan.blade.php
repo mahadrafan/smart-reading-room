@@ -32,16 +32,11 @@
     <div class="panel">
         <h3>Persentase terlambat per bulan jatuh tempo</h3>
         <div class="cv"><canvas id="cBulan"></canvas></div>
-        <p class="ket">
-            Sumber: basdat_dw · v_keterlambatan_bulanan. Periode: {{ $periode }} (menurut tanggal jatuh tempo).
-            Satuan: persen kewajiban. Peminjaman yang belum kembali dihitung sampai tanggal acuan ETL.
-        </p>
     </div>
 
     <div class="panel">
         <h3>Persentase terlambat per kategori buku</h3>
         <div class="cv"><canvas id="cKategori"></canvas></div>
-        <p class="ket">Sumber: basdat_dw · v_keterlambatan_bulanan. Periode: {{ $periode }}. Satuan: persen kewajiban.</p>
     </div>
 </div>
 
@@ -49,7 +44,7 @@
     <h3>Keterlambatan per tingkat dan kelas</h3>
     <table>
         <tr>
-            <th>Tingkat · kelas</th><th class="n">Kewajiban</th><th class="n">Terlambat</th>
+            <th>Tingkat · kelas</th><th class="n">Kewajiban Pengembalian</th><th class="n">Terlambat</th>
             <th class="n">% terlambat</th><th class="n">Rata-rata hari</th><th class="n">Denda</th>
         </tr>
         @forelse ($kelompok as $x)
@@ -65,7 +60,6 @@
             <tr><td colspan="6">Tidak ada data untuk filter ini.</td></tr>
         @endforelse
     </table>
-    <p class="ket">Sumber: basdat_dw · v_keterlambatan_bulanan. Periode: {{ $periode }}. Satuan: kewajiban, persen, hari, rupiah.</p>
 </div>
 
 <div class="panel">
@@ -73,7 +67,7 @@
     <table>
         <tr>
             <th>Status</th><th>Posisi buku</th><th>Status denda</th>
-            <th class="n">Kewajiban</th><th class="n">Total denda</th>
+            <th class="n">Jumlah Peminjaman</th><th class="n">Total denda</th>
         </tr>
         @forelse ($status as $s)
             <tr>
@@ -87,7 +81,6 @@
             <tr><td colspan="5">Tidak ada data untuk filter ini.</td></tr>
         @endforelse
     </table>
-    <p class="ket">Sumber: basdat_dw · v_keterlambatan_status. Periode: {{ $periode }}. Satuan: kewajiban dan rupiah.</p>
 </div>
 
 @include('admin.dw._bawah')
