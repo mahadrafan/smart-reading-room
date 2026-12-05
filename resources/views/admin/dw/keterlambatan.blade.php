@@ -7,14 +7,9 @@
 
 <div class="kpi">
     <div>
-        <span>Kewajiban pengembalian</span>
-        <b>{{ number_format($kpi['kewajiban'], 0, ',', '.') }}</b>
-        <small>sudah jatuh tempo</small>
-    </div>
-    <div>
         <span>Terlambat</span>
         <b>{{ number_format($kpi['terlambat'], 0, ',', '.') }}</b>
-        <small>{{ number_format($kpi['persen_terlambat'], 1, ',', '.') }}% dari kewajiban</small>
+        <small>{{ number_format($kpi['persen_terlambat'], 1, ',', '.') }}% dari peminjaman yang dihitung</small>
     </div>
     <div>
         <span>Rata-rata hari terlambat</span>
@@ -44,7 +39,7 @@
     <h3>Keterlambatan per tingkat dan kelas</h3>
     <table>
         <tr>
-            <th>Tingkat · kelas</th><th class="n">Kewajiban Pengembalian</th><th class="n">Terlambat</th>
+            <th>Tingkat · kelas</th><th class="n">Peminjaman yang dihitung</th><th class="n">Terlambat</th>
             <th class="n">% terlambat</th><th class="n">Rata-rata hari</th><th class="n">Denda</th>
         </tr>
         @forelse ($kelompok as $x)
@@ -63,11 +58,11 @@
 </div>
 
 <div class="panel">
-    <h3>Sebaran kewajiban menurut status pengembalian dan denda</h3>
+    <h3>Status pengembalian dan denda</h3>
     <table>
         <tr>
             <th>Status</th><th>Posisi buku</th><th>Status denda</th>
-            <th class="n">Jumlah Peminjaman</th><th class="n">Total denda</th>
+            <th class="n">Jumlah peminjaman</th><th class="n">Total denda</th>
         </tr>
         @forelse ($status as $s)
             <tr>

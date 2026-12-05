@@ -19,12 +19,12 @@
     <div>
         <span>Rata-rata rating</span>
         <b>{{ number_format($kpi['rata_rating'], 2, ',', '.') }}</b>
-        <small>skala 1–5, SUM rating / SUM ulasan</small>
+        <small>{{ number_format($kpi['total_rating'], 0, ',', '.') }} poin rating dari {{ number_format($kpi['jumlah_ulasan'], 0, ',', '.') }} ulasan</small>
     </div>
     <div>
         <span>Persentase terlambat</span>
         <b>{{ number_format($kpi['persen_terlambat'], 1, ',', '.') }}%</b>
-        <small>terlambat / kewajiban kembali</small>
+        <small>{{ number_format($kpi['terlambat'], 0, ',', '.') }} terlambat dari {{ number_format($kpi['dinilai'], 0, ',', '.') }} peminjaman yang dinilai</small>
     </div>
     <div>
         <span>Total denda</span>

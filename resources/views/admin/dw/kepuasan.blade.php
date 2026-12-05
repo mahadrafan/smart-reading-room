@@ -21,7 +21,7 @@
     <h3>Rating tinggi dan rendah per tingkat dan kelas</h3>
     <div class="cv"><canvas id="cKelompok"></canvas></div>
     <table style="margin-top:12px">
-        <tr><th>Tingkat · kelas</th><th class="n">Ulasan</th><th class="n">Rata-rata</th><th class="n">% tinggi</th><th class="n">% rendah</th></tr>
+        <tr><th>Tingkat · kelas</th><th class="n">Ulasan</th><th class="n">Rata-rata</th><th class="n">% tinggi (3–5)</th><th class="n">% rendah (1–2)</th></tr>
         @forelse ($kelompok as $x)
             <tr>
                 <td>{{ $x['nama'] }}</td>
