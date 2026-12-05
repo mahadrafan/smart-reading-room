@@ -1,6 +1,6 @@
 <div class="kepala">
     <h1>Dashboard Data Warehouse</h1>
-    <p class="ket">Analisis peminjaman, kepuasan pembaca, dan keterlambatan dari basdat_dw.</p>
+    <p class="ket">Analisis peminjaman, ulasan pembaca, dan keterlambatan pengembalian.</p>
 </div>
 
 <style>
@@ -35,7 +35,6 @@
     .dw th, .dw td { padding: 9px 10px; border-bottom: 1px solid #f0e6da; text-align: left; }
     .dw th.n, .dw td.n { text-align: right; }
     .dw tr:last-child td { border-bottom: 0; }
-    .dw .foot { color: var(--redup); font-size: 12px; margin: 24px 0 6px; }
 
     @media (max-width: 900px) { .dw .grid { grid-template-columns: 1fr; } }
 </style>

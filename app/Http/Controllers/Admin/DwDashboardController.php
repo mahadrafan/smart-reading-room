@@ -55,22 +55,11 @@ class DwDashboardController extends Controller
         ];
     }
 
-    private function periode(array $f): string
-    {
-        $p = $f['tahun'] ? 'Tahun ' . $f['tahun'] : 'Jan 2025 – Des 2026';
-        if ($f['kuartal']) {
-            $p .= ', ' . $f['kuartal'];
-        }
-        $lain = array_filter([$f['kategori'], $f['tingkat'], $f['kelas']]);
-        return $lain ? $p . ' · ' . implode(' / ', $lain) : $p;
-    }
-
     private function tampil(string $view, array $f, array $data)
     {
         return view($view, $data + [
-            'f'       => $f,
-            'opsi'    => $this->opsi(),
-            'periode' => $this->periode($f),
+            'f'    => $f,
+            'opsi' => $this->opsi(),
         ]);
     }
 
@@ -106,6 +95,10 @@ class DwDashboardController extends Controller
             'berhasil'         => (int) $t->berhasil,
             'persen_berhasil'  => $this->persen($t->berhasil, $t->pengajuan),
             'rata_rating'      => $t->ulasan > 0 ? round($t->rating / $t->ulasan, 2) : 0,
+            'total_rating'     => (int) $t->rating,
+            'jumlah_ulasan'    => (int) $t->ulasan,
+            'terlambat'        => (int) $t->terlambat,
+            'dinilai'          => (int) $t->kewajiban,
             'persen_terlambat' => $this->persen($t->terlambat, $t->kewajiban),
             'denda'            => (int) $t->denda,
         ];
@@ -248,7 +241,6 @@ class DwDashboardController extends Controller
              COALESCE(SUM(total_hari_terlambat),0) h, COALESCE(SUM(total_denda),0) d'
         )->first();
         $kpi = [
-            'kewajiban'        => (int) $t->k,
             'terlambat'        => (int) $t->l,
             'persen_terlambat' => $this->persen($t->l, $t->k),
             'rata_hari'        => $t->l > 0 ? round($t->h / $t->l, 1) : 0,
