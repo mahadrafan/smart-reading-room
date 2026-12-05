@@ -7,12 +7,12 @@
 
 <div class="grid">
     <div class="panel">
-        <h3>Tren peminjaman per bulan</h3>
+        <h3>Peminjaman berhasil per bulan: perbandingan tahun</h3>
         <div class="cv"><canvas id="cTren"></canvas></div>
     </div>
 
     <div class="panel">
-        <h3>Peminjaman berhasil per kategori × {{ $rinci }}</h3>
+        <h3>Data peminjaman per kategori buku dan {{ $rinci }}</h3>
         <p class="ket" style="margin:0 0 8px">
             Rincian:
             <a href="{{ request()->fullUrlWithQuery(['rinci' => null]) }}">per tingkat</a> ·
@@ -60,16 +60,12 @@
 @include('admin.dw._bawah')
 <script>
 new Chart(document.getElementById('cTren'), {
-    type: 'line',
+    type: 'bar',
     data: {
-        labels: @json($label),
-        datasets: [
-            ds('Pengajuan', @json($pengajuan), 0),
-            ds('Berhasil', @json($berhasil), 2),
-            ds('Gagal', @json($gagal), 3)
-        ]
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+        datasets: @json($perTahun).map((t, i) => ds(String(t.tahun), t.data, i))
     },
-    options: { maintainAspectRatio: false }
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'Jumlah peminjaman' } } } }
 });
 
 new Chart(document.getElementById('cKategori'), {

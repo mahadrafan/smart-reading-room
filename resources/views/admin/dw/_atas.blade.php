@@ -4,35 +4,35 @@
 </div>
 
 <style>
-    .dw { --kartu: #fffdf9; --garis: #eadfd2; --redup: #7a6a5b; --coklat: #8b5a2b; --pasir: #d9a066; }
+    .dw { --kartu: #fffdf9; --garis: #efe6d6; --redup: #8a8074; --coklat: #c9a35c; --pasir: #dcc08a; }
     .dw .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-    .dw .tabs a { padding: 9px 18px; border-radius: 999px; background: #eadfd2; color: inherit; text-decoration: none; font-size: 14px; }
-    .dw .tabs a.aktif { background: var(--coklat); color: #fff; font-weight: 700; }
+    .dw .tabs a { padding: 9px 18px; border-radius: 4px; background: transparent; border: 1px solid var(--garis); color: inherit; text-decoration: none; font-size: 14px; }
+    .dw .tabs a.aktif { background: var(--coklat); border-color: var(--coklat); color: #fff; font-weight: 700; }
 
     .dw .filter { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; background: var(--kartu);
-                  padding: 14px 18px; border: 1px solid var(--garis); border-radius: 14px; }
+                  padding: 14px 18px; border: 1px solid var(--garis); border-radius: 4px; }
     .dw .filter label { display: flex; flex-direction: column; font-size: 12px; color: var(--redup); font-weight: 600; }
-    .dw .filter select { margin-top: 4px; padding: 7px 10px; min-width: 120px; border: 1px solid #d9c9b8;
-                         border-radius: 8px; background: #fff; color: inherit; font-family: inherit; }
-    .dw .filter a { font-size: 13px; color: var(--coklat); font-weight: 600; text-decoration: none; padding-bottom: 8px; }
+    .dw .filter select { margin-top: 4px; padding: 7px 10px; min-width: 120px; border: 1px solid var(--garis);
+                         border-radius: 4px; background: #fff; color: inherit; font-family: inherit; }
+    .dw .filter a { font-size: 13px; color: #a8833f; font-weight: 600; text-decoration: none; padding-bottom: 8px; }
 
     .dw .kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 18px; }
-    .dw .kpi div { background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; padding: 18px; }
-    .dw .kpi span { display: block; font-size: 13px; color: var(--redup); }
-    .dw .kpi b { display: block; font-size: 30px; margin-top: 4px; }
-    .dw .kpi small { display: block; font-size: 12px; color: #9a8a7a; margin-top: 6px; }
+    .dw .kpi div { background: var(--kartu); border: 1px solid var(--garis); border-radius: 4px; padding: 20px 12px; text-align: center; }
+    .dw .kpi span { display: block; font-size: 11px; color: var(--redup); text-transform: uppercase; letter-spacing: .08em; }
+    .dw .kpi b { display: block; font-size: 28px; font-weight: 700; margin-top: 10px; }
+    .dw .kpi small { display: block; font-size: 12px; color: #b08d4c; margin-top: 6px; }
 
     .dw .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
-    .dw .panel { background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; padding: 20px;
+    .dw .panel { background: var(--kartu); border: 1px solid var(--garis); border-radius: 4px; padding: 20px;
                  margin-top: 18px; overflow-x: auto; }
-    .dw .panel h3 { margin: 0 0 10px; font-size: 18px; }
+    .dw .panel h3 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
     .dw .cv { position: relative; height: 300px; }
     .dw .ket { color: var(--redup); font-size: 12px; margin: 10px 0 0; line-height: 1.5; }
-    .dw .ket a { color: var(--coklat); font-weight: 600; }
+    .dw .ket a { color: #a8833f; font-weight: 600; }
 
     .dw table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .dw th { font-size: 12px; letter-spacing: .04em; color: var(--redup); text-transform: uppercase; }
-    .dw th, .dw td { padding: 9px 10px; border-bottom: 1px solid #f0e6da; text-align: left; }
+    .dw th { font-size: 11px; letter-spacing: .04em; color: var(--redup); text-transform: uppercase; }
+    .dw th, .dw td { padding: 9px 10px; border-bottom: 1px solid var(--garis); text-align: left; }
     .dw th.n, .dw td.n { text-align: right; }
     .dw tr:last-child td { border-bottom: 0; }
 

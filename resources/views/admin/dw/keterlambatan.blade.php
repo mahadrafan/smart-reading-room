@@ -80,10 +80,12 @@
 
 @include('admin.dw._bawah')
 <script>
+const sumbuPersen = { min: 0, max: 100, title: { display: true, text: 'Persentase (%)' }, ticks: { callback: (v) => v + '%' } };
+
 new Chart(document.getElementById('cBulan'), {
     type: 'line',
     data: { labels: @json($label), datasets: [ds('% terlambat', @json($persenBln), 3)] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0 } } }
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: sumbuPersen } }
 });
 
 new Chart(document.getElementById('cKategori'), {
@@ -92,7 +94,7 @@ new Chart(document.getElementById('cKategori'), {
         labels: @json($kat->pluck('kategori')),
         datasets: [ds('% terlambat', @json($kat->pluck('persen')), 1)]
     },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0 } } }
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: sumbuPersen } }
 });
 </script>
 @endsection

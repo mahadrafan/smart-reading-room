@@ -103,16 +103,9 @@ class DwDashboardController extends Controller
             'denda'            => (int) $t->denda,
         ];
 
-        $bulan = $this->dari('v_ringkasan_bulanan', $f)->where('tahun', '>', 0)
-            ->selectRaw('tahun, bulan, SUM(pengajuan) pengajuan, SUM(jumlah_ulasan) ulasan, SUM(terlambat) terlambat')
-            ->groupBy('tahun', 'bulan')->orderBy('tahun')->orderBy('bulan')->get();
-
         return $this->tampil('admin.dw.ringkasan', $f, [
-            'kpi'       => $kpi,
-            'label'     => $this->labelBulan($bulan),
-            'pengajuan' => $this->ints($bulan->pluck('pengajuan')),
-            'ulasan'    => $this->ints($bulan->pluck('ulasan')),
-            'terlambat' => $this->ints($bulan->pluck('terlambat')),
+            'kpi'   => $kpi,
+            'total' => [(int) $t->pengajuan, (int) $t->ulasan, (int) $t->terlambat],
         ]);
     }
 
@@ -126,6 +119,16 @@ class DwDashboardController extends Controller
         $tren = $this->dari('v_peminjaman_bulanan', $f)->where('tahun', '>', 0)
             ->selectRaw('tahun, bulan, SUM(pengajuan) pengajuan, SUM(berhasil) berhasil, SUM(gagal) gagal')
             ->groupBy('tahun', 'bulan')->orderBy('tahun')->orderBy('bulan')->get();
+
+        // pisahkan data per tahun, sumbu X = Januari sampai Desember
+        $perTahun = [];
+        foreach ($tren->groupBy('tahun') as $tahun => $baris) {
+            $data = array_fill(0, 12, null);
+            foreach ($baris as $b) {
+                $data[$b->bulan - 1] = (int) $b->berhasil;
+            }
+            $perTahun[] = ['tahun' => $tahun, 'data' => $data];
+        }
 
         $kt = $this->dari('v_peminjaman_bulanan', $f)
             ->selectRaw("kategori, {$rinci} as kelompok, SUM(berhasil) berhasil")
@@ -154,10 +157,7 @@ class DwDashboardController extends Controller
 
         return $this->tampil('admin.dw.peminjaman', $f, [
             'rinci'     => $rinci,
-            'label'     => $this->labelBulan($tren),
-            'pengajuan' => $this->ints($tren->pluck('pengajuan')),
-            'berhasil'  => $this->ints($tren->pluck('berhasil')),
-            'gagal'     => $this->ints($tren->pluck('gagal')),
+            'perTahun'  => $perTahun,
             'kategori'  => $kategori,
             'stack'     => $stack,
             'buku'      => $buku,
@@ -175,58 +175,27 @@ class DwDashboardController extends Controller
             ->selectRaw('kategori, SUM(jumlah_ulasan) n, SUM(total_rating) r')
             ->groupBy('kategori')->orderBy('kategori')->get();
 
-        $kelompok = $this->dari('v_ulasan_bulanan', $f)
-            ->selectRaw('tingkat, kelas, SUM(jumlah_ulasan) n, SUM(total_rating) r, SUM(rating_tinggi) t, SUM(rating_rendah) w')
-            ->groupBy('tingkat', 'kelas')->orderBy('tingkat')->orderBy('kelas')->get()
-            ->map(fn ($x) => [
-                'nama'   => $x->tingkat . ' · ' . $x->kelas,
-                'n'      => (int) $x->n,
-                'rata'   => round($x->r / $x->n, 2),
-                'tinggi' => $this->persen($x->t, $x->n),
-                'rendah' => $this->persen($x->w, $x->n),
-            ])->values();
-
-        $dasar = fn () => $this->dari('v_ulasan_buku', $f)
-            ->selectRaw('judul, kategori, SUM(jumlah_ulasan) n, SUM(total_rating) r, SUM(rating_rendah) w')
-            ->groupBy('book_id', 'judul', 'kategori');
-
-        $tertinggi = $dasar()->havingRaw('SUM(jumlah_ulasan) >= 3')
-            ->orderByRaw('SUM(total_rating) / SUM(jumlah_ulasan) DESC')
-            ->orderByRaw('SUM(jumlah_ulasan) DESC')->limit(10)->get();
-
-        $rendah = $dasar()->havingRaw('SUM(rating_rendah) > 0')
-            ->orderByRaw('SUM(rating_rendah) / SUM(jumlah_ulasan) DESC')
-            ->orderByRaw('SUM(rating_rendah) DESC')->limit(10)->get();
-
-        // sering dipinjam vs rating: ringkas per buku di DW 1 dan DW 2, cocokkan lewat book_id
-        $pinjam = $this->dari('v_buku_populer', $f)
-            ->selectRaw('book_id, judul, SUM(berhasil) dipinjam')
-            ->groupBy('book_id', 'judul')->get()->keyBy('book_id');
-        $rating = $this->dari('v_ulasan_buku', $f)
-            ->selectRaw('book_id, SUM(jumlah_ulasan) n, SUM(total_rating) r')
-            ->groupBy('book_id')->get()->keyBy('book_id');
-        $banding = $pinjam->map(function ($p) use ($rating) {
-            $u = $rating->get($p->book_id);
-            return [
-                'judul'    => $p->judul,
-                'dipinjam' => (int) $p->dipinjam,
-                'n'        => $u ? (int) $u->n : 0,
-                'rata'     => $u && $u->n > 0 ? round($u->r / $u->n, 2) : null,
-            ];
-        })->sortByDesc('dipinjam')->values();
-
         $sebaran = $this->dari('v_rating_sebaran', $f)
             ->selectRaw('nilai, label_rating, SUM(jumlah_ulasan) n')
             ->groupBy('nilai', 'label_rating')->orderBy('nilai')->get();
 
+        // keluhan = isi ulasan dengan rating 1 atau 2
+        $semua = $this->dari('v_ulasan_teks', $f)->where('rating', '<=', 2)->count();
+        $keluhan = $this->dari('v_ulasan_teks', $f)->where('rating', '<=', 2)
+            ->selectRaw('review_text, COUNT(*) n')
+            ->groupBy('review_text')->orderByDesc('n')->limit(5)->get()
+            ->map(fn ($x) => ['teks' => $x->review_text, 'n' => (int) $x->n, 'persen' => $this->persen($x->n, $semua)]);
+
+        // contoh ulasan terbaru: 3 rating tinggi dan 3 rating rendah
+        $tinggi = $this->dari('v_ulasan_teks', $f)->where('rating', '>=', 3)->orderByDesc('tanggal')->limit(3)->get();
+        $rendah = $this->dari('v_ulasan_teks', $f)->where('rating', '<=', 2)->orderByDesc('tanggal')->limit(3)->get();
+
         return $this->tampil('admin.dw.kepuasan', $f, [
-            'katLabel'  => $kat->pluck('kategori')->values(),
-            'katRata'   => $kat->map(fn ($x) => round($x->r / $x->n, 2))->values(),
-            'kelompok'  => $kelompok,
-            'tertinggi' => $tertinggi,
-            'rendah'    => $rendah,
-            'banding'   => $banding,
-            'sebaran'   => $sebaran,
+            'katLabel' => $kat->pluck('kategori')->values(),
+            'katRata'  => $kat->map(fn ($x) => round($x->r / $x->n, 2))->values(),
+            'sebaran'  => $sebaran,
+            'keluhan'  => $keluhan,
+            'contoh'   => $tinggi->concat($rendah),
         ]);
     }
 

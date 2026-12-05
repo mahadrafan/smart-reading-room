@@ -34,23 +34,19 @@
 </div>
 
 <div class="panel">
-    <h3>Gabungan tiga DW per bulan</h3>
+    <h3>Perbandingan total peminjaman, kepuasan, dan keterlambatan</h3>
     <div class="cv"><canvas id="cGabungan"></canvas></div>
 </div>
 
 @include('admin.dw._bawah')
 <script>
 new Chart(document.getElementById('cGabungan'), {
-    type: 'line',
+    type: 'bar',
     data: {
-        labels: @json($label),
-        datasets: [
-            ds('Pengajuan (DW 1)', @json($pengajuan), 0),
-            ds('Ulasan (DW 2)', @json($ulasan), 2),
-            ds('Terlambat (DW 3)', @json($terlambat), 3)
-        ]
+        labels: ['Total peminjaman (pengajuan)', 'Kepuasan (ulasan)', 'Keterlambatan'],
+        datasets: [{ label: 'Total', data: @json($total), backgroundColor: [PAL[0], PAL[2], PAL[3]] }]
     },
-    options: { maintainAspectRatio: false }
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Jumlah' } } } }
 });
 </script>
 @endsection

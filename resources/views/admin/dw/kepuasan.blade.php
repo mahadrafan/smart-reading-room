@@ -17,80 +17,37 @@
     </div>
 </div>
 
-<div class="panel">
-    <h3>Rating tinggi dan rendah per tingkat dan kelas</h3>
-    <div class="cv"><canvas id="cKelompok"></canvas></div>
-    <table style="margin-top:12px">
-        <tr><th>Tingkat · kelas</th><th class="n">Ulasan</th><th class="n">Rata-rata</th><th class="n">% tinggi (3–5)</th><th class="n">% rendah (1–2)</th></tr>
-        @forelse ($kelompok as $x)
-            <tr>
-                <td>{{ $x['nama'] }}</td>
-                <td class="n">{{ $x['n'] }}</td>
-                <td class="n">{{ number_format($x['rata'], 2, ',', '.') }}</td>
-                <td class="n">{{ number_format($x['tinggi'], 1, ',', '.') }}</td>
-                <td class="n">{{ number_format($x['rendah'], 1, ',', '.') }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="5">Tidak ada data untuk filter ini.</td></tr>
-        @endforelse
-    </table>
-</div>
-
 <div class="grid">
     <div class="panel">
-        <h3>Buku dengan rating tertinggi (minimal 3 ulasan)</h3>
-        <table>
-            <tr><th>Judul</th><th>Kategori</th><th class="n">Ulasan</th><th class="n">Rata-rata</th></tr>
-            @forelse ($tertinggi as $b)
+        <h3>Top 5 keluhan (rating 1 dan 2)</h3>
+        <div class="cv"><canvas id="cKeluhan"></canvas></div>
+        <table style="margin-top:12px">
+            <tr><th>Keluhan</th><th class="n">Jumlah</th><th class="n">Persentase</th></tr>
+            @forelse ($keluhan as $x)
                 <tr>
-                    <td>{{ $b->judul }}</td>
-                    <td>{{ $b->kategori }}</td>
-                    <td class="n">{{ $b->n }}</td>
-                    <td class="n">{{ number_format($b->r / $b->n, 2, ',', '.') }}</td>
+                    <td>{{ $x['teks'] }}</td>
+                    <td class="n">{{ $x['n'] }}</td>
+                    <td class="n">{{ number_format($x['persen'], 1, ',', '.') }}%</td>
                 </tr>
             @empty
-                <tr><td colspan="4">Tidak ada buku dengan minimal 3 ulasan untuk filter ini.</td></tr>
+                <tr><td colspan="3">Tidak ada keluhan untuk filter ini.</td></tr>
             @endforelse
         </table>
     </div>
 
     <div class="panel">
-        <h3>Buku dengan rating rendah terbanyak</h3>
+        <h3>Contoh ulasan</h3>
         <table>
-            <tr><th>Judul</th><th>Kategori</th><th class="n">Rating rendah</th><th class="n">% rendah</th><th class="n">Rata-rata</th></tr>
-            @forelse ($rendah as $b)
+            <tr><th>Buku</th><th class="n">Rating</th><th>Ulasan</th></tr>
+            @forelse ($contoh as $u)
                 <tr>
-                    <td>{{ $b->judul }}</td>
-                    <td>{{ $b->kategori }}</td>
-                    <td class="n">{{ $b->w }}</td>
-                    <td class="n">{{ number_format(100 * $b->w / $b->n, 1, ',', '.') }}</td>
-                    <td class="n">{{ number_format($b->r / $b->n, 2, ',', '.') }}</td>
+                    <td>{{ $u->judul }}</td>
+                    <td class="n">{{ $u->rating }}</td>
+                    <td>{{ $u->review_text }}</td>
                 </tr>
             @empty
-                <tr><td colspan="5">Tidak ada rating rendah untuk filter ini.</td></tr>
+                <tr><td colspan="3">Tidak ada ulasan untuk filter ini.</td></tr>
             @endforelse
-        </table>
-    </div>
-</div>
-
-<div class="grid">
-    <div class="panel">
-        <h3>Sering dipinjam vs rating</h3>
-        <div class="cv"><canvas id="cBanding"></canvas></div>
-    </div>
-
-    <div class="panel">
-        <h3>Daftar dipinjam vs rating (15 teratas)</h3>
-        <table>
-            <tr><th>Judul</th><th class="n">Dipinjam</th><th class="n">Ulasan</th><th class="n">Rata-rata</th></tr>
-            @foreach ($banding->take(15) as $b)
-                <tr>
-                    <td>{{ $b['judul'] }}</td>
-                    <td class="n">{{ $b['dipinjam'] }}</td>
-                    <td class="n">{{ $b['n'] }}</td>
-                    <td class="n">{{ $b['rata'] === null ? '–' : number_format($b['rata'], 2, ',', '.') }}</td>
-                </tr>
-            @endforeach
         </table>
     </div>
 </div>
@@ -112,29 +69,19 @@ new Chart(document.getElementById('cSebaran'), {
     options: { maintainAspectRatio: false, plugins: { legend: { display: false } } }
 });
 
-new Chart(document.getElementById('cKelompok'), {
-    type: 'bar',
+const keluhan = @json($keluhan->values());
+new Chart(document.getElementById('cKeluhan'), {
+    type: 'pie',
     data: {
-        labels: @json($kelompok->pluck('nama')),
-        datasets: [
-            ds('% rating tinggi', @json($kelompok->pluck('tinggi')), 2),
-            ds('% rating rendah', @json($kelompok->pluck('rendah')), 3)
-        ]
+        labels: keluhan.map((k, i) => 'Keluhan ' + (i + 1) + ' (' + k.persen + '%)'),
+        datasets: [{ data: keluhan.map((k) => k.n), backgroundColor: [PAL[3], PAL[1], PAL[0], PAL[4], PAL[2]] }]
     },
-    options: { maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, max: 100 } } }
-});
-
-const titik = @json($banding->filter(fn ($b) => $b['rata'] !== null)->map(fn ($b) => ['x' => $b['dipinjam'], 'y' => $b['rata'], 'judul' => $b['judul']])->values());
-new Chart(document.getElementById('cBanding'), {
-    type: 'scatter',
-    data: { datasets: [ds('Buku', titik, 0)] },
     options: {
         maintainAspectRatio: false,
         plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: (c) => c.raw.judul + ' (' + c.raw.x + ' dipinjam, rating ' + c.raw.y + ')' } }
-        },
-        scales: { x: { title: { display: true, text: 'Peminjaman berhasil' } }, y: { min: 0, max: 5, title: { display: true, text: 'Rata-rata rating' } } }
+            legend: { position: 'right' },
+            tooltip: { callbacks: { title: (c) => keluhan[c[0].dataIndex].teks } }
+        }
     }
 });
 </script>
