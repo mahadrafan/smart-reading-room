@@ -400,6 +400,27 @@ td.aksi .bahaya { color: var(--merah); }
 
 .isian { margin-bottom: 16px; }
 .isian label, .label-grup { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.saran-ulasan:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+.saran-ulasan button {
+    padding: 4px 9px;
+    border: 1px solid var(--garis);
+    border-radius: 999px;
+    background: var(--putih);
+    color: var(--kayu-gelap);
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+.saran-ulasan button:hover, .saran-ulasan button:focus-visible {
+    border-color: var(--kayu);
+}
+
 .isian input, .isian select, .isian textarea {
     width: 100%; padding: 10px 14px; font: inherit; font-size: 14px;
     border: 1.5px solid var(--garis); border-radius: 10px; background: var(--putih);

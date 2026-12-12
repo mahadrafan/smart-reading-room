@@ -127,7 +127,9 @@
                     </div>
                     <div class="isian">
                         <label for="review_text">Komentar</label>
-                        <textarea id="review_text" name="review_text" rows="4" required>{{ old('review_text', $ulasanSaya->review_text ?? '') }}</textarea>
+                        <textarea id="review_text" name="review_text" rows="4" maxlength="1000" required>{{ old('review_text', $ulasanSaya->review_text ?? '') }}</textarea>
+                        <div class="saran-ulasan" data-saran-ulasan role="group" aria-label="Saran komentar berdasarkan rating" hidden></div>
+                        <p class="pesan-salah" data-status-saran role="status" hidden></p>
                         @error('review_text')<p class="pesan-salah">{{ $message }}</p>@enderror
                     </div>
                     <button class="tombol" type="submit">Simpan Ulasan</button>
@@ -264,6 +266,60 @@
 
 @section('scripts')
 <script>
+    const saranUlasan = document.querySelector('[data-saran-ulasan]');
+    if (saranUlasan) {
+        const rating = document.getElementById('rating');
+        const komentar = document.getElementById('review_text');
+        const statusSaran = document.querySelector('[data-status-saran]');
+        const saranPerRating = {
+            1: ['Sangat mengecewakan.', 'Sulit sekali dipahami.', 'Tidak sesuai harapan.', 'Isinya membingungkan.', 'Banyak bagian kurang jelas.'],
+            2: ['Kurang menarik.', 'Penjelasannya kurang lengkap.', 'Contohnya masih kurang.', 'Bahasanya cukup sulit.', 'Kurang cocok untuk saya.'],
+            3: ['Lumayan.', 'Cukup menarik.', 'Cukup membantu.', 'Bagian awalnya mudah diikuti.', 'Cocok untuk bacaan tambahan.'],
+            4: ['Keren', 'Bagus dan mudah dipahami.', 'Contohnya membantu.', 'Enak dibaca.', 'Layak direkomendasikan.'],
+            5: ['Keren', 'Sangat membantu.', 'Buku favorit saya.', 'Penjelasannya sangat jelas.', 'Sangat saya rekomendasikan.'],
+        };
+        let isianTerakhir = null;
+
+        function tampilkanSaran() {
+            const daftar = saranPerRating[rating.value] ?? [];
+            const tombol = daftar.map(function (teks) {
+                const pilihan = document.createElement('button');
+                pilihan.type = 'button';
+                pilihan.textContent = teks;
+                return pilihan;
+            });
+            saranUlasan.replaceChildren(...tombol);
+            saranUlasan.hidden = daftar.length === 0;
+            statusSaran.hidden = true;
+        }
+
+        saranUlasan.addEventListener('click', function (event) {
+            if (event.target.tagName !== 'BUTTON') return;
+
+            const teks = event.target.textContent;
+            const sebelumnya = komentar.value;
+            const tambahan = sebelumnya === isianTerakhir || !sebelumnya.trim() ? teks : `${sebelumnya.trimEnd()}\n${teks}`;
+            if (tambahan.length > komentar.maxLength) {
+                statusSaran.textContent = 'Komentar maksimal 1.000 karakter.';
+                statusSaran.hidden = false;
+                return;
+            }
+
+            isianTerakhir = tambahan;
+            komentar.value = tambahan;
+            statusSaran.hidden = true;
+            komentar.focus();
+            komentar.setSelectionRange(tambahan.length, tambahan.length);
+        });
+
+        komentar.addEventListener('input', function () {
+            isianTerakhir = null;
+            statusSaran.hidden = true;
+        });
+        rating.addEventListener('change', tampilkanSaran);
+        tampilkanSaran();
+    }
+
     // slider ulasan: geser lewat tombol, swipe/touchpad (scroll-snap), atau tombol panah keyboard
     document.querySelectorAll('[data-slider-ulasan]').forEach(function (slider) {
         var jalur = slider.querySelector('.slider-jalur');
