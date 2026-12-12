@@ -80,12 +80,51 @@
 
 @include('admin.dw._bawah')
 <script>
-const sumbuPersen = { min: 0, max: 100, title: { display: true, text: 'Persentase (%)' }, ticks: { callback: (v) => v + '%' } };
+const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const labelBulan = @json($label).map((s) => namaBulan[parseInt(s.slice(5, 7)) - 1] + ' ' + s.slice(0, 4));
+
+const bulanTerlambat = @json($bulanL);
+const bulanDihitung = @json($bulanK);
+const kategoriTerlambat = @json($kat->pluck('l'));
+const kategoriDihitung = @json($kat->pluck('k'));
+
+// sumbu Y: 0 sampai 100%, garis tiap 20%
+const sumbuPersen = {
+    min: 0,
+    max: 100,
+    title: { display: true, text: 'Persentase terlambat (%)' },
+    ticks: { stepSize: 20, callback: (v) => v + '%' }
+};
+
+// tooltip: persen + angka dasarnya
+function tooltipPersen(terlambat, dihitung) {
+    return {
+        callbacks: {
+            label: (c) => '% terlambat: ' + String(c.parsed.y).replace('.', ',') + '%',
+            afterLabel: (c) => terlambat[c.dataIndex] + ' terlambat dari ' + dihitung[c.dataIndex] + ' peminjaman'
+        }
+    };
+}
 
 new Chart(document.getElementById('cBulan'), {
     type: 'line',
-    data: { labels: @json($label), datasets: [ds('% terlambat', @json($persenBln), 3)] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: sumbuPersen } }
+    data: { labels: labelBulan, datasets: [ds('% terlambat', @json($persenBln), 3)] },
+    options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tooltipPersen(bulanTerlambat, bulanDihitung) },
+        scales: {
+            x: {
+                title: {
+                    display: true,
+                    text: labelBulan.length
+                        ? 'Bulan jatuh tempo (' + labelBulan[0] + ' – ' + labelBulan[labelBulan.length - 1] + ')'
+                        : 'Bulan jatuh tempo'
+                },
+                ticks: { display: false }
+            },
+            y: sumbuPersen
+        }
+    }
 });
 
 new Chart(document.getElementById('cKategori'), {
@@ -94,7 +133,14 @@ new Chart(document.getElementById('cKategori'), {
         labels: @json($kat->pluck('kategori')),
         datasets: [ds('% terlambat', @json($kat->pluck('persen')), 1)]
     },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: sumbuPersen } }
+    options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tooltipPersen(kategoriTerlambat, kategoriDihitung) },
+        scales: {
+            x: { title: { display: true, text: 'Kategori buku' } },
+            y: sumbuPersen
+        }
+    }
 });
 </script>
 @endsection

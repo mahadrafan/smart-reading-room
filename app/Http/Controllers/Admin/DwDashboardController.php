@@ -223,7 +223,7 @@ class DwDashboardController extends Controller
         $kat = $this->dari('v_keterlambatan_bulanan', $f)
             ->selectRaw('kategori, SUM(kewajiban) k, SUM(terlambat) l')
             ->groupBy('kategori')->get()
-            ->map(fn ($x) => ['kategori' => $x->kategori, 'persen' => $this->persen($x->l, $x->k)])
+            ->map(fn ($x) => ['kategori' => $x->kategori, 'persen' => $this->persen($x->l, $x->k), 'k' => (int) $x->k, 'l' => (int) $x->l])
             ->sortByDesc('persen')->values();
 
         $kelompok = $this->dari('v_keterlambatan_bulanan', $f)
@@ -244,12 +244,14 @@ class DwDashboardController extends Controller
             ->orderBy('status_pengembalian', 'desc')->orderBy('posisi_buku')->orderBy('status_denda')->get();
 
         return $this->tampil('admin.dw.keterlambatan', $f, [
-            'kpi'      => $kpi,
-            'label'    => $this->labelBulan($bulan),
+            'kpi'       => $kpi,
+            'label'     => $this->labelBulan($bulan),
             'persenBln' => $bulan->map(fn ($x) => $this->persen($x->l, $x->k))->values(),
-            'kat'      => $kat,
-            'kelompok' => $kelompok,
-            'status'   => $status,
+            'bulanK'    => $this->ints($bulan->pluck('k')),
+            'bulanL'    => $this->ints($bulan->pluck('l')),
+            'kat'       => $kat,
+            'kelompok'  => $kelompok,
+            'status'    => $status,
         ]);
     }
 }
