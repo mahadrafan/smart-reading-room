@@ -130,7 +130,8 @@ class DwDashboardController extends Controller
     public function peminjaman(Request $r)
     {
         $f = $this->filter($r);
-        $rinci = $r->query('rinci') === 'kelas' ? 'kelas' : 'tingkat';   // daftar putih
+        $perBuku = ($f['kategori'] ?? '') !== '';
+        $ringkasanPerKelas = ($f['tingkat'] ?? '') !== '';
 
         $tren = $this->dari('v_peminjaman_bulanan', $f)->where('tahun', '>', 0)
             ->selectRaw('tahun, bulan, SUM(pengajuan) pengajuan, SUM(berhasil) berhasil, SUM(gagal) gagal')
@@ -146,38 +147,78 @@ class DwDashboardController extends Controller
             $perTahun[] = ['tahun' => $tahun, 'data' => $data];
         }
 
-        $kt = $this->dari('v_peminjaman_bulanan', $f)
-            ->selectRaw("kategori, {$rinci} as kelompok, SUM(berhasil) berhasil")
-            ->groupBy('kategori', $rinci)->orderBy('kategori')->get();
-        $kategori = $kt->pluck('kategori')->unique()->values();
-        $kelompok = $kt->pluck('kelompok')->unique()->sort()->values();
-        $stack = $kelompok->map(fn ($g) => [
-            'label' => $g,
-            'data'  => $kategori->map(function ($k) use ($kt, $g) {
-                $x = $kt->first(fn ($b) => $b->kategori === $k && $b->kelompok === $g);
-                return $x ? (int) $x->berhasil : 0;
-            })->all(),
-        ])->all();
+        $sumber = $perBuku ? 'v_buku_populer' : 'v_peminjaman_bulanan';
+        $kolomBaris = $perBuku ? 'book_id' : 'kategori';
+        $rincian = $this->dari($sumber, $f)
+            ->selectRaw("{$kolomBaris} as baris, kelas, SUM(berhasil) as berhasil")
+            ->groupBy($kolomBaris, 'kelas')->orderBy($kolomBaris)->get();
+
+        if ($perBuku) {
+            $labelPeminjaman = $this->dw()->table('dim_buku_pinjam')
+                ->where('nama_kategori', $f['kategori'])
+                ->orderBy('judul')->orderBy('book_id')->pluck('judul', 'book_id');
+        } else {
+            $labelPeminjaman = $rincian->pluck('baris', 'baris');
+        }
+
+        $totalPeminjamanPerBaris = $rincian->groupBy('baris')->map->sum('berhasil');
+        $labelPeminjaman = $labelPeminjaman->sortByDesc(
+            fn ($label, $id) => $totalPeminjamanPerBaris->get($id, 0)
+        );
 
         $buku = $this->dari('v_buku_populer', $f)
             ->selectRaw('judul, kategori, CAST(SUM(berhasil) AS SIGNED) berhasil')
             ->groupBy('book_id', 'judul', 'kategori')
+            ->when($perBuku, fn ($query) => $query->havingRaw('SUM(berhasil) > 0'))
             ->orderByDesc('berhasil')->orderBy('judul')->limit(10)->get();
 
-        $favorit = $this->dari('v_peminjaman_bulanan', $f)
-            ->selectRaw('tingkat, kategori, CAST(SUM(berhasil) AS SIGNED) dipinjam')
-            ->groupBy('tingkat', 'kategori')->get()
-            ->groupBy('tingkat')
-            ->map(fn ($g) => $g->sortBy([['dipinjam', 'desc'], ['kategori', 'asc']])->first())
-            ->sortKeys()->values();
+        $daftarKelas = $this->dari('dim_peminjam_pinjam', [
+            'tingkat' => $f['tingkat'],
+            'kelas' => $f['kelas'],
+        ])->distinct()->orderBy('kelas')->pluck('kelas');
+
+        $stack = [];
+        if ($rincian->isNotEmpty()) {
+            $jumlahPerKelas = $rincian->groupBy('kelas')->map->pluck('berhasil', 'baris');
+
+            $stack = $daftarKelas->map(function ($kelas) use ($jumlahPerKelas, $labelPeminjaman) {
+                $jumlah = $jumlahPerKelas->get($kelas);
+
+                return [
+                    'label' => $kelas,
+                    'data' => $labelPeminjaman->map(fn ($judul, $id) => (int) ($jumlah?->get($id) ?? 0))->values()->all(),
+                ];
+            })->all();
+        }
+
+        $kolomKelompok = $ringkasanPerKelas ? 'kelas' : 'tingkat';
+        $jumlahKategori = $this->dari('v_peminjaman_bulanan', $f)
+            ->selectRaw("{$kolomKelompok} as kelompok, kategori, CAST(SUM(berhasil) AS SIGNED) dipinjam")
+            ->groupBy($kolomKelompok, 'kategori')
+            ->when(! $perBuku, fn ($query) => $query->havingRaw('SUM(berhasil) > 0'))
+            ->get();
+
+        $ringkasanKategori = $perBuku
+            ? $jumlahKategori->keyBy('kelompok')
+            : $jumlahKategori->groupBy('kelompok')
+                ->map(fn ($kategori) => $kategori->sortBy([['dipinjam', 'desc'], ['kategori', 'asc']])->first());
+
+        if ($ringkasanPerKelas) {
+            $ringkasanKategori = $daftarKelas->map(fn ($kelas) => $ringkasanKategori->get($kelas) ?? (object) [
+                'kelompok' => $kelas,
+                'kategori' => $f['kategori'] ?: null,
+                'dipinjam' => 0,
+            ]);
+        }
 
         return $this->tampil('admin.dw.peminjaman', $f, [
-            'rinci'     => $rinci,
             'perTahun'  => $perTahun,
-            'kategori'  => $kategori,
+            'perBuku'   => $perBuku,
+            'labelPeminjaman' => $labelPeminjaman->values(),
             'stack'     => $stack,
             'buku'      => $buku,
-            'favorit'   => $favorit,
+            'ringkasanPerKelas' => $ringkasanPerKelas,
+            'ringkasanKategori' => $ringkasanKategori->sortKeys()->values(),
         ]);
     }
 
