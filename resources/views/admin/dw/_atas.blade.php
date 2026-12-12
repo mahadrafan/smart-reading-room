@@ -42,21 +42,25 @@
 </style>
 
 <div class="dw">
-    @php($q = request()->only(['tahun', 'kuartal', 'kategori', 'tingkat', 'kelas']))
+    @php($q = array_filter($f, fn ($nilai) => $nilai !== null && $nilai !== ''))
     <nav class="tabs">
         <a href="{{ route('admin.dw.index', $q) }}" class="{{ request()->routeIs('admin.dw.index') ? 'aktif' : '' }}">Ringkasan</a>
         <a href="{{ route('admin.dw.peminjaman', $q) }}" class="{{ request()->routeIs('admin.dw.peminjaman') ? 'aktif' : '' }}">Peminjaman</a>
-        <a href="{{ route('admin.dw.kepuasan', $q) }}" class="{{ request()->routeIs('admin.dw.kepuasan') ? 'aktif' : '' }}">Kepuasan</a>
+        <a href="{{ route('admin.dw.kepuasan', $q) }}" class="{{ request()->routeIs('admin.dw.kepuasan') ? 'aktif' : '' }}">Ulasan</a>
         <a href="{{ route('admin.dw.keterlambatan', $q) }}" class="{{ request()->routeIs('admin.dw.keterlambatan') ? 'aktif' : '' }}">Keterlambatan</a>
     </nav>
 
-    <form method="GET" class="filter">
-        @if (request('rinci'))
-            <input type="hidden" name="rinci" value="{{ request('rinci') }}">
-        @endif
+    <form method="GET" class="filter" id="filter-dw">
+        @isset($ratingTeks)
+            <div id="rating-teks-global" hidden>
+                @foreach ($ratingTeks as $rating)
+                    <input type="hidden" name="rating_teks[]" value="{{ $rating }}">
+                @endforeach
+            </div>
+        @endisset
         @foreach (['tahun' => 'Tahun', 'kuartal' => 'Kuartal', 'kategori' => 'Kategori', 'tingkat' => 'Tingkat', 'kelas' => 'Kelas'] as $k => $judulFilter)
             <label>{{ $judulFilter }}
-                <select name="{{ $k }}" onchange="this.form.submit()">
+                <select name="{{ $k }}">
                     <option value="">Semua</option>
                     @foreach ($opsi[$k] as $o)
                         <option value="{{ $o }}" @selected((string) ($f[$k] ?? '') === (string) $o)>{{ $o }}</option>
@@ -64,5 +68,15 @@
                 </select>
             </label>
         @endforeach
-        <a href="{{ url()->current() }}">Reset filter</a>
+        <a id="reset-filter-dw" href="{{ !empty($ratingTeks) ? route('admin.dw.kepuasan', ['rating_teks' => $ratingTeks]) : url()->current() }}">Reset filter</a>
     </form>
+
+    <script>
+        const filterDw = document.getElementById('filter-dw');
+        filterDw.addEventListener('change', ({ target }) => {
+            if (target.name === 'tingkat' && target.value === '') {
+                filterDw.elements.namedItem('kelas').value = '';
+            }
+            filterDw.requestSubmit();
+        });
+    </script>
