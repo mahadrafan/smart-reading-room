@@ -5,9 +5,11 @@
 
 <style>
     .dw { --kartu: #fffdf9; --garis: #efe6d6; --redup: #8a8074; --coklat: #c9a35c; --pasir: #dcc08a; }
-    .dw .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-    .dw .tabs a { padding: 9px 18px; border-radius: 4px; background: transparent; border: 1px solid var(--garis); color: inherit; text-decoration: none; font-size: 14px; }
-    .dw .tabs a.aktif { background: var(--coklat); border-color: var(--coklat); color: #fff; font-weight: 700; }
+
+    .dw .tabs { display: flex; flex-wrap: wrap; gap: 24px; margin: 0 0 16px; border-bottom: 1px solid var(--garis); }
+    .dw .tabs a { padding: 8px 2px; margin-bottom: -1px; color: var(--redup); text-decoration: none; font-size: 15px; border-bottom: 2px solid transparent; }
+    .dw .tabs a:hover { color: #4a3728; }
+    .dw .tabs a.aktif { color: #4a3728; font-weight: 600; border-bottom-color: var(--coklat); }
 
     .dw .filter { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; background: var(--kartu);
                   padding: 14px 18px; border: 1px solid var(--garis); border-radius: 4px; }
@@ -20,7 +22,7 @@
     .dw .kpi div { background: var(--kartu); border: 1px solid var(--garis); border-radius: 4px; padding: 20px 12px; text-align: center; }
     .dw .kpi span { display: block; font-size: 11px; color: var(--redup); text-transform: uppercase; letter-spacing: .08em; }
     .dw .kpi b { display: block; font-size: 28px; font-weight: 700; margin-top: 10px; }
-    .dw .kpi small { display: block; font-size: 12px; color: #b08d4c; margin-top: 6px; }
+    .dw .kpi small { display: block; font-size: 12px; color: var(--redup); margin-top: 6px; }
 
     .dw .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
     .dw .panel { background: var(--kartu); border: 1px solid var(--garis); border-radius: 4px; padding: 20px;
@@ -43,9 +45,9 @@
     @php($q = request()->only(['tahun', 'kuartal', 'kategori', 'tingkat', 'kelas']))
     <nav class="tabs">
         <a href="{{ route('admin.dw.index', $q) }}" class="{{ request()->routeIs('admin.dw.index') ? 'aktif' : '' }}">Ringkasan</a>
-        <a href="{{ route('admin.dw.peminjaman', $q) }}" class="{{ request()->routeIs('admin.dw.peminjaman') ? 'aktif' : '' }}">DW 1 · Peminjaman</a>
-        <a href="{{ route('admin.dw.kepuasan', $q) }}" class="{{ request()->routeIs('admin.dw.kepuasan') ? 'aktif' : '' }}">DW 2 · Kepuasan</a>
-        <a href="{{ route('admin.dw.keterlambatan', $q) }}" class="{{ request()->routeIs('admin.dw.keterlambatan') ? 'aktif' : '' }}">DW 3 · Keterlambatan</a>
+        <a href="{{ route('admin.dw.peminjaman', $q) }}" class="{{ request()->routeIs('admin.dw.peminjaman') ? 'aktif' : '' }}">Peminjaman</a>
+        <a href="{{ route('admin.dw.kepuasan', $q) }}" class="{{ request()->routeIs('admin.dw.kepuasan') ? 'aktif' : '' }}">Kepuasan</a>
+        <a href="{{ route('admin.dw.keterlambatan', $q) }}" class="{{ request()->routeIs('admin.dw.keterlambatan') ? 'aktif' : '' }}">Keterlambatan</a>
     </nav>
 
     <form method="GET" class="filter">
