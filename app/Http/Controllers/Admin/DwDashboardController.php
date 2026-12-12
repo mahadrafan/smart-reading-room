@@ -227,32 +227,73 @@ class DwDashboardController extends Controller
     public function kepuasan(Request $r)
     {
         $f = $this->filter($r);
+        $perBuku = ($f['kategori'] ?? '') !== '';
 
-        $kat = $this->dari('v_ulasan_bulanan', $f)
-            ->selectRaw('kategori, SUM(jumlah_ulasan) n, SUM(total_rating) r')
-            ->groupBy('kategori')->orderBy('kategori')->get();
+        $kolomRating = $perBuku ? 'judul' : 'kategori';
+        $rataRating = $this->dari($perBuku ? 'v_ulasan_buku' : 'v_ulasan_bulanan', $f)
+            ->select("$kolomRating as label")
+            ->selectRaw('SUM(jumlah_ulasan) n, SUM(total_rating) r')
+            ->groupBy($kolomRating)
+            ->when($perBuku, fn ($q) => $q->groupBy('book_id'))
+            ->orderBy($kolomRating)->get();
 
         $sebaran = $this->dari('v_rating_sebaran', $f)
             ->selectRaw('nilai, label_rating, SUM(jumlah_ulasan) n')
             ->groupBy('nilai', 'label_rating')->orderBy('nilai')->get();
 
-        // keluhan = isi ulasan dengan rating 1 atau 2
-        $semua = $this->dari('v_ulasan_teks', $f)->where('rating', '<=', 2)->count();
-        $keluhan = $this->dari('v_ulasan_teks', $f)->where('rating', '<=', 2)
+        $ratingTeks = collect((array) $r->query('rating_teks'))
+            ->filter(fn ($rating) => in_array($rating, ['1', '2', '3', '4', '5'], true))
+            ->map(fn ($rating) => (int) $rating)->unique()->sort()->values()->all();
+        $ratingRincian = $ratingTeks ?: range(1, 5);
+        $ulasanTeks = $this->dari('v_ulasan_teks', $f)
+            ->whereIn('v_ulasan_teks.rating', $ratingRincian);
+        $semua = (clone $ulasanTeks)->count();
+        $skalaRating = range(5, 1);
+        $peringkatTeks = (clone $ulasanTeks)
             ->selectRaw('review_text, COUNT(*) n')
-            ->groupBy('review_text')->orderByDesc('n')->limit(5)->get()
-            ->map(fn ($x) => ['teks' => $x->review_text, 'n' => (int) $x->n, 'persen' => $this->persen($x->n, $semua)]);
+            ->groupBy('review_text')->orderByDesc('n')->orderBy('review_text')->limit(5);
+        $peringkatDenganRating = clone $peringkatTeks;
+        $kolomRincian = $perBuku ? 'v_ulasan_teks.judul' : 'v_ulasan_teks.kategori';
+        $queryRincianTeks = $ulasanTeks
+            ->joinSub($peringkatTeks, 'teratas', fn ($join) =>
+                $join->whereRaw('v_ulasan_teks.review_text <=> teratas.review_text'))
+            ->when($perBuku, fn ($q) => $q
+                ->join('fact_ulasan as fakta', 'v_ulasan_teks.review_id', '=', 'fakta.review_id')
+                ->groupBy('fakta.buku_ulasan_key'))
+            ->select('teratas.review_text as teks', "$kolomRincian as nama")
+            ->selectRaw('COUNT(*) AS jumlah')
+            ->groupBy('teratas.review_text', $kolomRincian)
+            ->orderByDesc('jumlah')->orderBy('nama');
 
-        // contoh ulasan terbaru: 3 rating tinggi dan 3 rating rendah
-        $tinggi = $this->dari('v_ulasan_teks', $f)->where('rating', '>=', 3)->orderByDesc('tanggal')->limit(3)->get();
-        $rendah = $this->dari('v_ulasan_teks', $f)->where('rating', '<=', 2)->orderByDesc('tanggal')->limit(3)->get();
+        foreach ($skalaRating as $rating) {
+            $jumlahUntukRating = "SUM(CASE WHEN v_ulasan_teks.rating = ? THEN 1 ELSE 0 END) AS rating_$rating";
+            $peringkatDenganRating->selectRaw($jumlahUntukRating, [$rating]);
+            if ($perBuku && in_array($rating, $ratingRincian, true)) {
+                $queryRincianTeks->selectRaw($jumlahUntukRating, [$rating]);
+            }
+        }
+
+        $teksTeratas = $peringkatDenganRating->get()
+            ->map(fn ($x) => [
+                'teks' => $x->review_text,
+                'n' => (int) $x->n,
+                'persen' => $this->persen($x->n, $semua),
+                'jumlahPerRating' => array_combine($skalaRating, array_map(
+                    fn ($rating) => (int) $x->{"rating_$rating"}, $skalaRating
+                )),
+            ]);
+        $rincianTeks = $queryRincianTeks->get()
+            ->groupBy(fn ($baris) => json_encode($baris->teks));
 
         return $this->tampil('admin.dw.kepuasan', $f, [
-            'katLabel' => $kat->pluck('kategori')->values(),
-            'katRata'  => $kat->map(fn ($x) => round($x->r / $x->n, 2))->values(),
-            'sebaran'  => $sebaran,
-            'keluhan'  => $keluhan,
-            'contoh'   => $tinggi->concat($rendah),
+            'ratingLabel' => $rataRating->pluck('label'),
+            'ratingRata'  => $rataRating->map(fn ($x) => round($x->r / $x->n, 2)),
+            'sebaran'    => $sebaran,
+            'teksTeratas' => $teksTeratas,
+            'ratingTeks'  => $ratingTeks,
+            'ratingRincian' => $ratingRincian,
+            'rincianTeks' => $rincianTeks,
+            'perBuku'     => $perBuku,
         ]);
     }
 
