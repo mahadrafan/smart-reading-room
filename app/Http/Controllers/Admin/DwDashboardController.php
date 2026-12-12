@@ -28,6 +28,14 @@ class DwDashboardController extends Controller
         foreach (self::FILTER as $k) {
             $f[$k] = $r->query($k);
         }
+
+        if (($f['kelas'] ?? '') !== '') {
+            $tingkat = $this->opsiRingkasan()->where('kelas', $f['kelas'])->distinct()->pluck('tingkat');
+            if ($tingkat->count() === 1) {
+                $f['tingkat'] = $tingkat->first();
+            }
+        }
+
         return $f;
     }
 
@@ -43,15 +51,23 @@ class DwDashboardController extends Controller
         return $q;
     }
 
-    private function opsi(): array
+    private function opsiRingkasan()
     {
-        $v = fn () => $this->dw()->table('v_ringkasan_bulanan')->where('tahun', '>', 0);
+        return $this->dw()->table('v_ringkasan_bulanan')->where('tahun', '>', 0);
+    }
+
+    private function opsi(array $f): array
+    {
+        $v = fn () => $this->opsiRingkasan();
+
         return [
             'tahun'    => $v()->distinct()->orderBy('tahun')->pluck('tahun'),
             'kuartal'  => $v()->distinct()->orderBy('kuartal')->pluck('kuartal'),
             'kategori' => $v()->distinct()->orderBy('kategori')->pluck('kategori'),
-            'tingkat'  => $v()->distinct()->orderBy('tingkat')->pluck('tingkat'),
-            'kelas'    => $v()->distinct()->orderBy('kelas')->pluck('kelas'),
+            'tingkat'  => $v()->when($f['kelas'], fn ($q, $kelas) => $q->where('kelas', $kelas))
+                ->distinct()->orderBy('tingkat')->pluck('tingkat'),
+            'kelas'    => $v()->when($f['tingkat'], fn ($q, $tingkat) => $q->where('tingkat', $tingkat))
+                ->distinct()->orderBy('kelas')->pluck('kelas'),
         ];
     }
 
@@ -59,7 +75,7 @@ class DwDashboardController extends Controller
     {
         return view($view, $data + [
             'f'    => $f,
-            'opsi' => $this->opsi(),
+            'opsi' => $this->opsi($f),
         ]);
     }
 
