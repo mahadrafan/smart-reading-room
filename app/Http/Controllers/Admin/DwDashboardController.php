@@ -302,6 +302,7 @@ class DwDashboardController extends Controller
     public function keterlambatan(Request $r)
     {
         $f = $this->filter($r);
+        $perBuku = ($f['kategori'] ?? '') !== '';
 
         $t = $this->dari('v_keterlambatan_bulanan', $f)->selectRaw(
             'COALESCE(SUM(kewajiban),0) k, COALESCE(SUM(terlambat),0) l,
@@ -318,10 +319,14 @@ class DwDashboardController extends Controller
             ->selectRaw('tahun, bulan, SUM(kewajiban) k, SUM(terlambat) l')
             ->groupBy('tahun', 'bulan')->orderBy('tahun')->orderBy('bulan')->get();
 
-        $kat = $this->dari('v_keterlambatan_bulanan', $f)
-            ->selectRaw('kategori, SUM(kewajiban) k, SUM(terlambat) l')
-            ->groupBy('kategori')->get()
-            ->map(fn ($x) => ['kategori' => $x->kategori, 'persen' => $this->persen($x->l, $x->k), 'k' => (int) $x->k, 'l' => (int) $x->l])
+        $distribusi = $perBuku
+            ? $this->keterlambatanPerBuku($f)
+            : $this->dari('v_keterlambatan_bulanan', $f)
+                ->selectRaw('kategori AS nama, SUM(kewajiban) k, SUM(terlambat) l')
+                ->groupBy('kategori')->orderBy('kategori');
+
+        $distribusi = $distribusi->get()
+            ->map(fn ($x) => ['nama' => $x->nama, 'persen' => $this->persen($x->l, $x->k), 'k' => (int) $x->k, 'l' => (int) $x->l])
             ->sortByDesc('persen')->values();
 
         $kelompok = $this->dari('v_keterlambatan_bulanan', $f)
@@ -347,9 +352,30 @@ class DwDashboardController extends Controller
             'persenBln' => $bulan->map(fn ($x) => $this->persen($x->l, $x->k))->values(),
             'bulanK'    => $this->ints($bulan->pluck('k')),
             'bulanL'    => $this->ints($bulan->pluck('l')),
-            'kat'       => $kat,
+            'distribusi' => $distribusi,
+            'perBuku'   => $perBuku,
             'kelompok'  => $kelompok,
             'status'    => $status,
         ]);
+    }
+
+    private function keterlambatanPerBuku(array $f)
+    {
+        // Gunakan loan_id untuk mengambil buku dari snapshot DW 1 dan tanggal jatuh tempo dari DW 3.
+        return $this->dw()->table('fact_keterlambatan as kembali')
+            ->join('fact_peminjaman as pinjam', 'pinjam.loan_id', '=', 'kembali.loan_id')
+            ->join('dim_buku_pinjam as buku', 'buku.buku_pinjam_key', '=', 'pinjam.buku_pinjam_key')
+            ->join('dim_kategori_buku as kategori', 'kategori.kategori_key', '=', 'kembali.kategori_key')
+            ->join('dim_waktu as waktu', 'waktu.waktu_key', '=', 'kembali.waktu_jatuh_tempo_key')
+            ->join('dim_peminjam_kembali as peminjam', 'peminjam.peminjam_kembali_key', '=', 'kembali.peminjam_kembali_key')
+            ->where(array_filter([
+                'kategori.nama_kategori' => $f['kategori'],
+                'waktu.tahun' => $f['tahun'],
+                'waktu.kuartal' => $f['kuartal'],
+                'peminjam.tingkat' => $f['tingkat'],
+                'peminjam.kelas' => $f['kelas'],
+            ], fn ($nilai) => $nilai !== null && $nilai !== ''))
+            ->selectRaw('buku.judul AS nama, COUNT(*) k, SUM(kembali.flag_terlambat) l')
+            ->groupBy('buku.buku_pinjam_key', 'buku.judul')->orderBy('buku.judul')->orderBy('buku.buku_pinjam_key');
     }
 }
